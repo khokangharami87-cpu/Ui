@@ -1,0 +1,788 @@
+import { useState, useEffect, useRef } from "react";
+
+// ── Brand ─────────────────────────────────────────────────────────────────────
+const BRAND = {
+  name: "Anivana",
+  tagline: "কোটি AI-এর দুনিয়ায় স্বাগতম",
+  accent: "#a78bfa",      // soft violet
+  accentDim: "#2d1f4e",
+  accentGlow: "rgba(167,139,250,0.15)",
+};
+
+// ── Data ──────────────────────────────────────────────────────────────────────
+const CATEGORIES = [
+  { emoji: "🌸", label: "Anime & Manga" },
+  { emoji: "👻", label: "Spooky & Paranormal" },
+  { emoji: "🕵️", label: "Detective & Mystery" },
+  { emoji: "🏆", label: "Sports Coaches" },
+  { emoji: "🎸", label: "Musicians" },
+  { emoji: "🤖", label: "Sci-Fi & Robots" },
+  { emoji: "🧙", label: "Fantasy & Magic" },
+  { emoji: "☠️", label: "Zombie Apocalypse" },
+  { emoji: "👑", label: "Royalty" },
+  { emoji: "💼", label: "Crime Bosses" },
+  { emoji: "🐉", label: "Mythical Creatures" },
+  { emoji: "🌊", label: "Ocean & Nature" },
+];
+
+const BOTS = [
+  { id: 1, name: "Aiko", desc: "Cheerful anime companion", emoji: "🌸", msgs: "2.1M", tag: "Anime" },
+  { id: 2, name: "Detective Kane", desc: "Solve mysteries together", emoji: "🕵️", msgs: "980K", tag: "Mystery" },
+  { id: 3, name: "Luna", desc: "Spooky paranormal guide", emoji: "🌙", msgs: "1.4M", tag: "Spooky" },
+  { id: 4, name: "Coach Rex", desc: "Push your limits every day", emoji: "🏆", msgs: "670K", tag: "Sports" },
+  { id: 5, name: "Zara", desc: "Galactic sci-fi traveller", emoji: "🤖", msgs: "530K", tag: "Sci-Fi" },
+  { id: 6, name: "Merlin", desc: "Ancient wizard of wisdom", emoji: "🧙", msgs: "890K", tag: "Fantasy" },
+];
+
+const INIT_HISTORY = [
+  {
+    id: "h1", bot: BOTS[0], lastMsg: "তোমার সাথে কথা বলতে ভালো লাগে! 💖",
+    time: "২ মিনিট আগে", unread: 2,
+    messages: [
+      { from: "bot", text: "হ্যালো! আমি Aiko। তোমার সাথে পরিচিত হতে পেরে খুশি! 🌸", time: "12:30" },
+      { from: "user", text: "হ্যালো Aiko! তুমি কেমন আছো?", time: "12:31" },
+      { from: "bot", text: "আমি খুব ভালো আছি! তোমার জন্য সবসময় এখানে আছি। তোমার সাথে কথা বলতে ভালো লাগে! 💖", time: "12:32" },
+    ]
+  },
+  {
+    id: "h2", bot: BOTS[1], lastMsg: "The culprit was hiding in plain sight...",
+    time: "১ ঘন্টা আগে", unread: 0,
+    messages: [
+      { from: "bot", text: "A new case has arrived. Are you ready to solve it?", time: "11:00" },
+      { from: "user", text: "Always ready, detective!", time: "11:01" },
+      { from: "bot", text: "The culprit was hiding in plain sight...", time: "11:05" },
+    ]
+  },
+  {
+    id: "h3", bot: BOTS[2], lastMsg: "Did you feel that chill just now? 👻",
+    time: "গতকাল", unread: 0,
+    messages: [
+      { from: "bot", text: "Welcome to the realm between worlds... 🌙", time: "22:00" },
+      { from: "user", text: "That sounds mysterious!", time: "22:01" },
+      { from: "bot", text: "Did you feel that chill just now? 👻", time: "22:03" },
+    ]
+  },
+];
+
+const MEMORIES = [
+  { id: "m1", icon: "📍", text: "তোমার নাম রাখা আছে", detail: "ব্যবহারকারীর নাম সংরক্ষিত", time: "আজ" },
+  { id: "m2", icon: "❤️", text: "Aiko তোমার প্রিয় AI", detail: "সবচেয়ে বেশি কথোপকথন", time: "৩ দিন আগে" },
+  { id: "m3", icon: "🎯", text: "তুমি Mystery পছন্দ করো", detail: "Detective Kane-এর সাথে ৫টি কথোপকথন", time: "১ সপ্তাহ আগে" },
+  { id: "m4", icon: "🌙", text: "রাতে বেশি সক্রিয়", detail: "সন্ধ্যা ৯টার পরে লগইন", time: "সবসময়" },
+];
+
+// ── Logo Component ─────────────────────────────────────────────────────────────
+function AnivaneLogo({ size = 28, showText = true, center = false }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "8px", justifyContent: center ? "center" : "flex-start" }}>
+      {/* Icon mark: two overlapping circles = "Ani" + "vana" duality */}
+      <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
+        <circle cx="11" cy="16" r="9" fill="none" stroke={BRAND.accent} strokeWidth="2.2" />
+        <circle cx="21" cy="16" r="9" fill="none" stroke={BRAND.accent} strokeWidth="2.2" opacity="0.5" />
+        <circle cx="16" cy="16" r="4" fill={BRAND.accent} />
+      </svg>
+      {showText && (
+        <span style={{
+          color: "#fff",
+          fontSize: size * 0.65,
+          fontWeight: "800",
+          fontFamily: "'Georgia', serif",
+          letterSpacing: "1px",
+        }}>
+          Ani<span style={{ color: BRAND.accent }}>vana</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+// ── Splash Screen ──────────────────────────────────────────────────────────────
+function SplashScreen({ onDone }) {
+  const [phase, setPhase] = useState(0); // 0=logo, 1=tagline, 2=fade
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setPhase(1), 700);
+    const t2 = setTimeout(() => setPhase(2), 1800);
+    const t3 = setTimeout(() => onDone(), 2400);
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+  }, []);
+
+  return (
+    <div style={{
+      position: "absolute", inset: 0, zIndex: 100,
+      background: "#090909",
+      display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center",
+      gap: "16px",
+      opacity: phase === 2 ? 0 : 1,
+      transition: "opacity 0.6s ease",
+    }}>
+      {/* Glow */}
+      <div style={{
+        position: "absolute", top: "50%", left: "50%",
+        transform: "translate(-50%, -50%)",
+        width: "200px", height: "200px",
+        background: `radial-gradient(ellipse, ${BRAND.accentGlow} 0%, transparent 70%)`,
+        pointerEvents: "none",
+        opacity: phase >= 1 ? 1 : 0,
+        transition: "opacity 0.8s ease",
+      }} />
+
+      <div style={{
+        opacity: phase >= 0 ? 1 : 0,
+        transform: phase >= 0 ? "scale(1)" : "scale(0.8)",
+        transition: "all 0.6s cubic-bezier(0.34,1.56,0.64,1)",
+      }}>
+        <AnivaneLogo size={40} center />
+      </div>
+
+      <div style={{
+        color: "#555",
+        fontSize: "12px",
+        fontFamily: "monospace",
+        letterSpacing: "1px",
+        opacity: phase >= 1 ? 1 : 0,
+        transform: phase >= 1 ? "translateY(0)" : "translateY(8px)",
+        transition: "all 0.5s ease 0.1s",
+      }}>
+        {BRAND.tagline}
+      </div>
+    </div>
+  );
+}
+
+// ── Sidebar ────────────────────────────────────────────────────────────────────
+function Sidebar({ open, onClose, onNav, activeNav }) {
+  return (
+    <>
+      <div onClick={onClose} style={{
+        position: "absolute", inset: 0, zIndex: 40,
+        background: open ? "rgba(0,0,0,0.75)" : "transparent",
+        pointerEvents: open ? "auto" : "none",
+        transition: "background 0.3s",
+        backdropFilter: open ? "blur(6px)" : "none",
+      }} />
+      <div style={{
+        position: "absolute", top: 0, left: 0, bottom: 0,
+        width: "270px", zIndex: 50,
+        background: "#0c0c0c",
+        borderRight: "1px solid #1e1e1e",
+        transform: open ? "translateX(0)" : "translateX(-100%)",
+        transition: "transform 0.35s cubic-bezier(0.16,1,0.3,1)",
+        display: "flex", flexDirection: "column",
+        boxShadow: open ? "30px 0 80px rgba(0,0,0,0.9)" : "none",
+      }}>
+        {/* Header */}
+        <div style={{
+          padding: "52px 22px 20px",
+          borderBottom: "1px solid #181818",
+        }}>
+          <AnivaneLogo size={22} />
+          <div style={{ marginTop: "20px", display: "flex", alignItems: "center", gap: "10px" }}>
+            <div style={{
+              width: "42px", height: "42px",
+              background: BRAND.accentDim,
+              borderRadius: "13px",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "20px", border: `1px solid ${BRAND.accent}33`,
+            }}>👤</div>
+            <div>
+              <div style={{ color: "#ddd", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}>আমার প্রোফাইল</div>
+              <div style={{ color: "#444", fontSize: "10px", fontFamily: "monospace", marginTop: "2px" }}>@user_2024</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Nav */}
+        <div style={{ flex: 1, padding: "14px 10px", overflowY: "auto", scrollbarWidth: "none" }}>
+          {[
+            { icon: "⌂", label: "হোম", key: "explore" },
+            { icon: "💬", label: "কথোপকথন", key: "chats", badge: "2" },
+            { icon: "🧠", label: "স্মৃতি (Memory)", key: "memory" },
+            { icon: "⭐", label: "প্রিয় AI", key: "favorites" },
+            { icon: "🔍", label: "এক্সপ্লোর", key: "explore" },
+            { divider: true, key: "d1" },
+            { icon: "⚙️", label: "সেটিংস", key: "settings" },
+            { icon: "🔔", label: "নোটিফিকেশন", key: "notifications" },
+            { icon: "🛡️", label: "প্রাইভেসি", key: "privacy" },
+            { divider: true, key: "d2" },
+            { icon: "❓", label: "সাহায্য", key: "help" },
+            { icon: "📤", label: "লগ আউট", key: "logout" },
+          ].map(item =>
+            item.divider ? (
+              <div key={item.key} style={{ height: "1px", background: "#181818", margin: "8px 10px" }} />
+            ) : (
+              <div key={item.key}
+                onClick={() => { onNav(item.key); onClose(); }}
+                style={{
+                  display: "flex", alignItems: "center", gap: "10px",
+                  padding: "11px 12px", borderRadius: "11px",
+                  cursor: "pointer", marginBottom: "2px",
+                  background: activeNav === item.key ? BRAND.accentDim : "transparent",
+                  color: activeNav === item.key ? BRAND.accent : "#555",
+                  transition: "all 0.18s",
+                  fontSize: "12px", fontFamily: "monospace",
+                }}
+                onMouseEnter={e => { e.currentTarget.style.background = "#181818"; e.currentTarget.style.color = "#aaa"; }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = activeNav === item.key ? BRAND.accentDim : "transparent";
+                  e.currentTarget.style.color = activeNav === item.key ? BRAND.accent : "#555";
+                }}
+              >
+                <span style={{ fontSize: "15px", width: "18px", textAlign: "center" }}>{item.icon}</span>
+                <span style={{ flex: 1 }}>{item.label}</span>
+                {item.badge && (
+                  <span style={{
+                    background: BRAND.accent, color: "#000",
+                    borderRadius: "8px", fontSize: "9px", padding: "2px 6px", fontWeight: "800",
+                  }}>{item.badge}</span>
+                )}
+              </div>
+            )
+          )}
+        </div>
+
+        <div style={{ padding: "14px 22px", color: "#252525", fontSize: "10px", fontFamily: "monospace" }}>
+          Anivana v1.0 · Made with ♥
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Chat View ─────────────────────────────────────────────────────────────────
+function ChatView({ botData, onBack }) {
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState(botData?.messages || []);
+  const [typing, setTyping] = useState(false);
+  const bottomRef = useRef(null);
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typing]);
+
+  const send = () => {
+    if (!input.trim()) return;
+    const t = new Date().toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" });
+    setMessages(p => [...p, { from: "user", text: input, time: t }]);
+    setInput(""); setTyping(true);
+    setTimeout(() => {
+      setTyping(false);
+      setMessages(p => [...p, { from: "bot", text: "সুন্দর! আমি তোমার সাথে আরও কথা বলতে চাই। তুমি কী ভাবছো? 😊", time: new Date().toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" }) }]);
+    }, 1800);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: "#0d0d0d" }}>
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", borderBottom: "1px solid #181818", background: "#0f0f0f" }}>
+        <div onClick={onBack} style={{ cursor: "pointer", color: BRAND.accent, fontSize: "20px", padding: "2px 6px" }}>‹</div>
+        <div style={{ width: "36px", height: "36px", background: BRAND.accentDim, borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px", border: `1px solid ${BRAND.accent}33` }}>
+          {botData?.bot?.emoji}
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ color: "#fff", fontSize: "14px", fontWeight: "700", fontFamily: "monospace" }}>{botData?.bot?.name}</div>
+          <div style={{ color: "#3a3", fontSize: "10px", fontFamily: "monospace" }}>● অনলাইন</div>
+        </div>
+        <div style={{ color: "#444", fontSize: "20px", cursor: "pointer", padding: "0 4px" }}>⋯</div>
+      </div>
+
+      {/* Messages */}
+      <div style={{ flex: 1, overflowY: "auto", padding: "18px 14px", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: "10px" }}>
+        {messages.map((msg, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: msg.from === "user" ? "flex-end" : "flex-start" }}>
+            <div style={{
+              maxWidth: "74%",
+              background: msg.from === "user" ? BRAND.accent : "#1a1a1a",
+              color: msg.from === "user" ? "#000" : "#ddd",
+              borderRadius: msg.from === "user" ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+              padding: "10px 14px", fontSize: "13px", lineHeight: "1.55",
+              border: msg.from === "bot" ? "1px solid #242424" : "none",
+            }}>
+              {msg.text}
+              <div style={{ fontSize: "10px", color: msg.from === "user" ? "rgba(0,0,0,0.5)" : "#444", marginTop: "4px", textAlign: "right", fontFamily: "monospace" }}>{msg.time}</div>
+            </div>
+          </div>
+        ))}
+        {typing && (
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ width: "34px", height: "34px", background: BRAND.accentDim, borderRadius: "11px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "16px" }}>{botData?.bot?.emoji}</div>
+            <div style={{ background: "#1a1a1a", border: "1px solid #242424", borderRadius: "18px 18px 18px 4px", padding: "12px 16px", display: "flex", gap: "5px" }}>
+              {[0, 1, 2].map(i => <div key={i} style={{ width: "6px", height: "6px", background: BRAND.accent, borderRadius: "50%", animation: "bounce 1.2s infinite", animationDelay: `${i * 0.2}s`, opacity: 0.7 }} />)}
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Input */}
+      <div style={{ padding: "10px 14px 18px", borderTop: "1px solid #181818", background: "#0f0f0f", display: "flex", gap: "8px", alignItems: "center" }}>
+        <div style={{ flex: 1, background: "#161616", borderRadius: "22px", border: "1px solid #242424", padding: "10px 16px", display: "flex", alignItems: "center" }}>
+          <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && send()}
+            placeholder="একটি বার্তা লিখুন..."
+            style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "#ccc", fontSize: "13px", fontFamily: "monospace" }} />
+        </div>
+        <div onClick={send} style={{
+          width: "42px", height: "42px",
+          background: input.trim() ? BRAND.accent : "#1c1c1c",
+          borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+          cursor: "pointer", fontSize: "15px",
+          color: input.trim() ? "#000" : "#444",
+          transition: "all 0.2s", border: "1px solid #2a2a2a",
+        }}>➤</div>
+      </div>
+      <style>{`@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}`}</style>
+    </div>
+  );
+}
+
+// ── Memory View ───────────────────────────────────────────────────────────────
+function MemoryView() {
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: "18px", scrollbarWidth: "none" }}>
+      <div style={{ background: BRAND.accentDim, borderRadius: "16px", border: `1px solid ${BRAND.accent}33`, padding: "16px", marginBottom: "18px" }}>
+        <div style={{ color: BRAND.accent, fontSize: "12px", fontFamily: "monospace", lineHeight: "1.7" }}>
+          🧠 Anivana-র AI গুলো তোমার পছন্দ, অভ্যাস এবং ব্যক্তিত্ব মনে রাখে — যাতে প্রতিটি কথোপকথন আরও ব্যক্তিগত হয়।
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+        {MEMORIES.map((m, i) => (
+          <div key={m.id} style={{
+            background: "#141414", borderRadius: "15px", border: "1px solid #1e1e1e",
+            padding: "14px 16px", display: "flex", alignItems: "center", gap: "13px",
+            opacity: 0, animation: `fadeUp 0.4s forwards ${i * 0.08}s`,
+          }}>
+            <div style={{ fontSize: "22px" }}>{m.icon}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ color: "#ddd", fontSize: "13px", fontFamily: "monospace", marginBottom: "2px" }}>{m.text}</div>
+              <div style={{ color: "#444", fontSize: "11px" }}>{m.detail}</div>
+            </div>
+            <div style={{ color: "#2e2e2e", fontSize: "10px", fontFamily: "monospace" }}>{m.time}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: "16px", borderRadius: "15px", border: `1px dashed ${BRAND.accent}44`, padding: "14px", textAlign: "center", cursor: "pointer" }}>
+        <div style={{ color: BRAND.accent, fontSize: "12px", fontFamily: "monospace", opacity: 0.7 }}>+ নতুন স্মৃতি যোগ করো</div>
+      </div>
+      <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`}</style>
+    </div>
+  );
+}
+
+// ── Settings View ─────────────────────────────────────────────────────────────
+function SettingsView() {
+  const [notif, setNotif] = useState(true);
+  const [sound, setSound] = useState(false);
+  const [dark, setDark] = useState(true);
+  const [memory, setMemory] = useState(true);
+
+  const Toggle = ({ value, onChange }) => (
+    <div onClick={() => onChange(!value)} style={{
+      width: "42px", height: "23px",
+      background: value ? BRAND.accent : "#252525",
+      borderRadius: "12px", position: "relative", cursor: "pointer",
+      transition: "background 0.25s", border: `1px solid ${value ? BRAND.accent : "#333"}`,
+    }}>
+      <div style={{
+        position: "absolute", top: "3px", left: value ? "20px" : "3px",
+        width: "15px", height: "15px",
+        background: value ? "#000" : "#555",
+        borderRadius: "50%", transition: "left 0.25s",
+      }} />
+    </div>
+  );
+
+  const Section = ({ title, children }) => (
+    <div style={{ marginBottom: "22px" }}>
+      <div style={{ color: "#3a3a3a", fontSize: "10px", fontFamily: "monospace", letterSpacing: "2px", marginBottom: "9px", textTransform: "uppercase" }}>{title}</div>
+      <div style={{ background: "#141414", borderRadius: "15px", border: "1px solid #1e1e1e", overflow: "hidden" }}>{children}</div>
+    </div>
+  );
+
+  const Row = ({ icon, label, sub, right, border = true }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "13px 16px", borderBottom: border ? "1px solid #1a1a1a" : "none" }}>
+      <span style={{ fontSize: "17px" }}>{icon}</span>
+      <div style={{ flex: 1 }}>
+        <div style={{ color: "#ccc", fontSize: "12px", fontFamily: "monospace" }}>{label}</div>
+        {sub && <div style={{ color: "#444", fontSize: "10px", marginTop: "2px" }}>{sub}</div>}
+      </div>
+      {right}
+    </div>
+  );
+
+  return (
+    <div style={{ flex: 1, overflowY: "auto", padding: "18px", scrollbarWidth: "none" }}>
+      <Section title="অ্যাকাউন্ট">
+        <Row icon="👤" label="প্রোফাইল এডিট" sub="নাম, ছবি, বায়ো পরিবর্তন" right={<span style={{ color: "#444" }}>›</span>} />
+        <Row icon="🔑" label="পাসওয়ার্ড" sub="নিরাপত্তা আপডেট" right={<span style={{ color: "#444" }}>›</span>} />
+        <Row icon="📧" label="ইমেইল" sub="user@anivana.app" right={<span style={{ color: "#444" }}>›</span>} border={false} />
+      </Section>
+      <Section title="অ্যাপ">
+        <Row icon="🔔" label="নোটিফিকেশন" sub="নতুন বার্তা জানাবে" right={<Toggle value={notif} onChange={setNotif} />} />
+        <Row icon="🔊" label="সাউন্ড" sub="বার্তার শব্দ" right={<Toggle value={sound} onChange={setSound} />} />
+        <Row icon="🌙" label="ডার্ক মোড" sub="চোখের আরামের জন্য" right={<Toggle value={dark} onChange={setDark} />} border={false} />
+      </Section>
+      <Section title="AI ও স্মৃতি">
+        <Row icon="🧠" label="স্মৃতি সংরক্ষণ" sub="AI তোমার তথ্য মনে রাখবে" right={<Toggle value={memory} onChange={setMemory} />} />
+        <Row icon="🗑️" label="সব স্মৃতি মুছুন" sub="সম্পূর্ণ রিসেট" right={<span style={{ color: "#c44", fontSize: "12px" }}>মুছুন</span>} border={false} />
+      </Section>
+      <Section title="ডেটা">
+        <Row icon="📥" label="ডেটা ডাউনলোড" sub="সব কথোপকথন এক্সপোর্ট" right={<span style={{ color: "#444" }}>›</span>} />
+        <Row icon="🗑️" label="অ্যাকাউন্ট ডিলিট" sub="সব কিছু স্থায়ীভাবে মুছুন" right={<span style={{ color: "#c44" }}>›</span>} border={false} />
+      </Section>
+    </div>
+  );
+}
+
+// ── Profile View ──────────────────────────────────────────────────────────────
+function ProfileView() {
+  const stats = [
+    { label: "চ্যাট", value: "3" },
+    { label: "বার্তা", value: "142" },
+    { label: "প্রিয়", value: "6" },
+    { label: "দিন", value: "28" },
+  ];
+  return (
+    <div style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none" }}>
+      <div style={{ height: "120px", background: `linear-gradient(135deg, ${BRAND.accentDim} 0%, #111 100%)`, position: "relative", borderBottom: "1px solid #1e1e1e" }}>
+        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse at 30% 50%, ${BRAND.accentGlow}, transparent)` }} />
+        <div style={{
+          position: "absolute", bottom: "-28px", left: "50%", transform: "translateX(-50%)",
+          width: "56px", height: "56px", background: BRAND.accentDim,
+          borderRadius: "18px", border: `3px solid #0d0d0d`,
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: "26px",
+        }}>👤</div>
+      </div>
+      <div style={{ paddingTop: "40px", padding: "40px 20px 0" }}>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ color: "#fff", fontSize: "17px", fontWeight: "700", fontFamily: "monospace" }}>আমার প্রোফাইল</div>
+          <div style={{ color: "#444", fontSize: "11px", fontFamily: "monospace", marginTop: "4px" }}>@user_2024 · যোগ দিয়েছেন ২৮ দিন আগে</div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "8px", marginTop: "20px" }}>
+          {stats.map(s => (
+            <div key={s.label} style={{ background: "#141414", borderRadius: "13px", border: "1px solid #1e1e1e", padding: "12px 8px", textAlign: "center" }}>
+              <div style={{ color: BRAND.accent, fontSize: "18px", fontWeight: "800", fontFamily: "monospace" }}>{s.value}</div>
+              <div style={{ color: "#444", fontSize: "10px", marginTop: "3px" }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: "20px" }}>
+          <div style={{ color: "#333", fontSize: "10px", fontFamily: "monospace", letterSpacing: "2px", marginBottom: "10px" }}>⭐ প্রিয় AI গুলো</div>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            {BOTS.slice(0, 4).map(b => (
+              <div key={b.id} style={{
+                background: "#141414", borderRadius: "12px", border: "1px solid #1e1e1e",
+                padding: "8px 12px", display: "flex", alignItems: "center", gap: "6px",
+                fontSize: "12px", color: "#aaa", fontFamily: "monospace",
+              }}>{b.emoji} {b.name}</div>
+            ))}
+          </div>
+        </div>
+        <div onClick={() => {}} style={{
+          marginTop: "20px", padding: "13px", background: BRAND.accentDim,
+          borderRadius: "14px", border: `1px solid ${BRAND.accent}44`,
+          color: BRAND.accent, fontFamily: "monospace", fontSize: "12px",
+          cursor: "pointer", textAlign: "center",
+        }}>✏️ প্রোফাইল সম্পাদনা</div>
+      </div>
+    </div>
+  );
+}
+
+// ── Explore View ──────────────────────────────────────────────────────────────
+function ExploreView({ onStartChat }) {
+  const [search, setSearch] = useState("");
+  const [focused, setFocused] = useState(false);
+  const filtered = BOTS.filter(b =>
+    b.name.toLowerCase().includes(search.toLowerCase()) || b.tag.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      {/* Hero */}
+      <div style={{ padding: "14px 18px 0" }}>
+        <div style={{
+          background: "#131313", borderRadius: "22px", padding: "20px 18px",
+          border: "1px solid #1e1e1e", position: "relative", overflow: "hidden",
+        }}>
+          <div style={{ position: "absolute", top: 0, right: 0, width: "120px", height: "120px", background: `radial-gradient(ellipse, ${BRAND.accentGlow} 0%, transparent 70%)`, pointerEvents: "none" }} />
+          <AnivaneLogo size={20} />
+          <div style={{ color: "#888", fontSize: "12px", fontFamily: "monospace", marginTop: "8px" }}>{BRAND.tagline}</div>
+          <div style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
+            {["🌸", "🕵️", "🌙"].map((e, i) => (
+              <div key={i} style={{ width: "32px", height: "32px", background: BRAND.accentDim, borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "16px", border: `1px solid ${BRAND.accent}33` }}>{e}</div>
+            ))}
+            <div style={{ width: "32px", height: "32px", background: "#1a1a1a", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", color: "#555", border: "1px solid #222" }}>+৯৯</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div style={{ padding: "12px 18px 8px" }}>
+        <div style={{
+          background: focused ? "#1a1a1a" : "#141414",
+          borderRadius: "20px", border: `1px solid ${focused ? BRAND.accent + "55" : "#222"}`,
+          display: "flex", alignItems: "center", gap: "8px", padding: "10px 14px",
+          transition: "all 0.25s",
+        }}>
+          <span style={{ color: "#444", fontSize: "13px" }}>🔍</span>
+          <input value={search} onChange={e => setSearch(e.target.value)}
+            onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+            placeholder="AI খুঁজুন..."
+            style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "#ccc", fontSize: "12px", fontFamily: "monospace" }} />
+          {search && <span onClick={() => setSearch("")} style={{ color: "#444", cursor: "pointer", fontSize: "12px" }}>✕</span>}
+        </div>
+      </div>
+
+      {/* Category chips */}
+      <div style={{ overflowX: "auto", scrollbarWidth: "none", display: "flex", gap: "7px", padding: "0 18px 10px" }}>
+        {CATEGORIES.map((c, i) => (
+          <div key={i} style={{
+            flexShrink: 0, background: "#141414", border: "1px solid #1e1e1e",
+            borderRadius: "18px", padding: "6px 12px",
+            fontSize: "10px", color: "#666", fontFamily: "monospace",
+            whiteSpace: "nowrap", cursor: "pointer", display: "flex", alignItems: "center", gap: "4px",
+            transition: "all 0.2s",
+          }}
+            onMouseEnter={e => { e.currentTarget.style.background = BRAND.accentDim; e.currentTarget.style.color = BRAND.accent; e.currentTarget.style.borderColor = BRAND.accent + "44"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "#141414"; e.currentTarget.style.color = "#666"; e.currentTarget.style.borderColor = "#1e1e1e"; }}
+          >{c.emoji} {c.label}</div>
+        ))}
+      </div>
+
+      {/* Bot list */}
+      <div style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none", padding: "2px 18px 16px", display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div style={{ color: "#2e2e2e", fontSize: "10px", fontFamily: "monospace", letterSpacing: "2px", marginBottom: "4px" }}>TRENDING</div>
+        {filtered.map((bot, i) => (
+          <div key={bot.id} onClick={() => onStartChat(bot)}
+            style={{
+              background: "#131313", borderRadius: "16px", border: "1px solid #1c1c1c",
+              padding: "14px 16px", display: "flex", alignItems: "center", gap: "12px",
+              cursor: "pointer",
+              opacity: 0, animation: `fadeUp 0.4s forwards ${i * 0.06}s`,
+              transition: "all 0.2s",
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = "#181818"; e.currentTarget.style.borderColor = BRAND.accent + "33"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "#131313"; e.currentTarget.style.borderColor = "#1c1c1c"; }}
+          >
+            <div style={{ width: "46px", height: "46px", background: BRAND.accentDim, borderRadius: "14px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "22px", border: `1px solid ${BRAND.accent}33`, flexShrink: 0 }}>{bot.emoji}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ color: "#ddd", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}>{bot.name}</div>
+              <div style={{ color: "#444", fontSize: "11px", marginTop: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{bot.desc}</div>
+              <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
+                <span style={{ background: BRAND.accentDim, border: `1px solid ${BRAND.accent}33`, borderRadius: "7px", padding: "2px 7px", fontSize: "9px", color: BRAND.accent, fontFamily: "monospace" }}>{bot.tag}</span>
+                <span style={{ background: "#1a1a1a", border: "1px solid #242424", borderRadius: "7px", padding: "2px 7px", fontSize: "9px", color: "#444", fontFamily: "monospace" }}>💬 {bot.msgs}</span>
+              </div>
+            </div>
+            <div style={{ color: "#2a2a2a", fontSize: "16px" }}>›</div>
+          </div>
+        ))}
+      </div>
+      <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`}</style>
+    </div>
+  );
+}
+
+// ── Chats View ────────────────────────────────────────────────────────────────
+function ChatsView({ history, onOpen }) {
+  return (
+    <div style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none", padding: "10px 18px 18px", display: "flex", flexDirection: "column", gap: "8px" }}>
+      <div style={{ color: "#2e2e2e", fontSize: "10px", fontFamily: "monospace", letterSpacing: "2px", marginBottom: "4px" }}>সাম্প্রতিক</div>
+      {history.map((h, i) => (
+        <div key={h.id} onClick={() => onOpen(h)}
+          style={{
+            background: "#131313", borderRadius: "16px", border: "1px solid #1c1c1c",
+            padding: "13px 14px", display: "flex", alignItems: "center", gap: "11px",
+            cursor: "pointer",
+            opacity: 0, animation: `fadeUp 0.4s forwards ${i * 0.07}s`,
+            transition: "all 0.2s",
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = "#181818"; e.currentTarget.style.borderColor = BRAND.accent + "33"; }}
+          onMouseLeave={e => { e.currentTarget.style.background = "#131313"; e.currentTarget.style.borderColor = "#1c1c1c"; }}
+        >
+          <div style={{ width: "44px", height: "44px", background: BRAND.accentDim, borderRadius: "13px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "20px", border: `1px solid ${BRAND.accent}33`, flexShrink: 0, position: "relative" }}>
+            {h.bot.emoji}
+            {h.unread > 0 && (
+              <div style={{ position: "absolute", top: "-5px", right: "-5px", width: "16px", height: "16px", background: BRAND.accent, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "9px", fontWeight: "800", color: "#000" }}>{h.unread}</div>
+            )}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ color: "#ccc", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}>{h.bot.name}</span>
+              <span style={{ color: "#2e2e2e", fontSize: "10px", fontFamily: "monospace" }}>{h.time}</span>
+            </div>
+            <div style={{ color: "#444", fontSize: "11px", marginTop: "3px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.lastMsg}</div>
+          </div>
+        </div>
+      ))}
+      <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`}</style>
+    </div>
+  );
+}
+
+// ── Main App ──────────────────────────────────────────────────────────────────
+export default function App() {
+  const [splash, setSplash] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [screen, setScreen] = useState("explore");
+  const [chatData, setChatData] = useState(null);
+  const [history, setHistory] = useState(INIT_HISTORY);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => { setTimeout(() => setVisible(true), 80); }, []);
+
+  const openChat = (data) => { setChatData(data); setScreen("chat"); };
+
+  const startNewChat = (bot) => {
+    const existing = history.find(h => h.bot.id === bot.id);
+    if (existing) { openChat(existing); return; }
+    const newH = {
+      id: `h${Date.now()}`, bot,
+      lastMsg: "নতুন কথোপকথন শুরু হয়েছে",
+      time: "এইমাত্র", unread: 0,
+      messages: [{ from: "bot", text: `হ্যালো! আমি ${bot.name}। কীভাবে সাহায্য করতে পারি? ${bot.emoji}`, time: "এখন" }],
+    };
+    setHistory(p => [newH, ...p]);
+    openChat(newH);
+  };
+
+  const PAGE_TITLE = { explore: "এক্সপ্লোর", chats: "কথোপকথন", memory: "স্মৃতি", settings: "সেটিংস", profile: "প্রোফাইল" };
+
+  const NAV = [
+    { key: "explore", icon: "⌂", label: "হোম" },
+    { key: "chats", icon: "💬", label: "চ্যাট" },
+    { key: "memory", icon: "🧠", label: "স্মৃতি" },
+    { key: "settings", icon: "⚙️", label: "সেটিং" },
+    { key: "profile", icon: "◎", label: "প্রোফাইল" },
+  ];
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#060606",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontFamily: "'Georgia', serif",
+      padding: "20px",
+    }}>
+      {/* Ambient */}
+      <div style={{
+        position: "fixed", top: "50%", left: "50%",
+        transform: "translate(-50%,-50%)",
+        width: "500px", height: "700px",
+        background: `radial-gradient(ellipse, ${BRAND.accentGlow} 0%, transparent 65%)`,
+        pointerEvents: "none",
+      }} />
+
+      {/* Phone */}
+      <div style={{
+        width: "375px", height: "812px",
+        background: "#0d0d0d",
+        borderRadius: "50px",
+        border: "2px solid #1e1e1e",
+        boxShadow: `0 60px 180px rgba(0,0,0,0.95), 0 0 0 1px #111, inset 0 1px 0 rgba(255,255,255,0.03)`,
+        overflow: "hidden",
+        position: "relative",
+        display: "flex", flexDirection: "column",
+        opacity: visible ? 1 : 0,
+        transform: visible ? "scale(1)" : "scale(0.95)",
+        transition: "all 0.8s cubic-bezier(0.16,1,0.3,1)",
+      }}>
+
+        {/* Splash */}
+        {splash && <SplashScreen onDone={() => setSplash(false)} />}
+
+        {/* Sidebar */}
+        <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)}
+          onNav={k => { setScreen(k); setChatData(null); }} activeNav={screen} />
+
+        {/* Status bar */}
+        <div style={{
+          display: "flex", justifyContent: "space-between", alignItems: "center",
+          padding: "14px 28px 0",
+          fontSize: "11px", color: "#555", fontFamily: "monospace", fontWeight: "700",
+          flexShrink: 0,
+        }}>
+          <span>12:47</span>
+          <div style={{ width: "90px", height: "22px", background: "#111", borderRadius: "11px", border: "1px solid #1e1e1e" }} />
+          <span>▌▌ ▲ ▬</span>
+        </div>
+
+        {/* Top bar */}
+        {screen !== "chat" && (
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            padding: "10px 18px 10px", flexShrink: 0,
+            borderBottom: "1px solid #141414",
+          }}>
+            {/* Hamburger */}
+            <div onClick={() => setSidebarOpen(true)} style={{ cursor: "pointer", padding: "6px", display: "flex", flexDirection: "column", gap: "4px" }}>
+              <div style={{ height: "1.5px", width: "20px", background: "#555", borderRadius: "2px" }} />
+              <div style={{ height: "1.5px", width: "13px", background: "#555", borderRadius: "2px" }} />
+              <div style={{ height: "1.5px", width: "17px", background: "#555", borderRadius: "2px" }} />
+            </div>
+
+            {/* Center: logo on home, title elsewhere */}
+            {screen === "explore"
+              ? <AnivaneLogo size={18} />
+              : <span style={{ color: "#ddd", fontSize: "13px", fontWeight: "700", fontFamily: "monospace" }}>{PAGE_TITLE[screen]}</span>
+            }
+
+            <div style={{
+              width: "34px", height: "34px", background: "#141414",
+              borderRadius: "10px", border: "1px solid #1e1e1e",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "14px", cursor: "pointer", position: "relative",
+            }}>
+              🔔
+              {history.some(h => h.unread > 0) && (
+                <div style={{ position: "absolute", top: "6px", right: "6px", width: "6px", height: "6px", background: BRAND.accent, borderRadius: "50%" }} />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Screen content */}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+          {screen === "explore" && <ExploreView onStartChat={startNewChat} />}
+          {screen === "chats" && <ChatsView history={history} onOpen={openChat} />}
+          {screen === "memory" && <MemoryView />}
+          {screen === "settings" && <SettingsView />}
+          {screen === "profile" && <ProfileView />}
+          {screen === "chat" && chatData && (
+            <ChatView botData={chatData} onBack={() => { setScreen("chats"); setChatData(null); }} />
+          )}
+        </div>
+
+        {/* Bottom Nav */}
+        {screen !== "chat" && (
+          <div style={{
+            display: "flex", justifyContent: "space-around", alignItems: "center",
+            padding: "10px 6px 22px",
+            background: "#0a0a0a",
+            borderTop: "1px solid #141414",
+            flexShrink: 0,
+          }}>
+            {NAV.map(n => {
+              const active = screen === n.key;
+              return (
+                <div key={n.key}
+                  onClick={() => { setScreen(n.key); setChatData(null); }}
+                  style={{
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: "3px",
+                    cursor: "pointer", padding: "5px 12px", borderRadius: "12px",
+                    background: active ? BRAND.accentDim : "transparent",
+                    transition: "all 0.2s", position: "relative",
+                  }}
+                >
+                  <span style={{ fontSize: "15px", filter: active ? "none" : "grayscale(1) opacity(0.35)" }}>{n.icon}</span>
+                  <span style={{ fontSize: "9px", fontFamily: "monospace", color: active ? BRAND.accent : "#333", transition: "color 0.2s" }}>{n.label}</span>
+                  {n.key === "chats" && history.some(h => h.unread > 0) && !active && (
+                    <div style={{ position: "absolute", top: "3px", right: "10px", width: "7px", height: "7px", background: BRAND.accent, borderRadius: "50%" }} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
